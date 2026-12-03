@@ -2,29 +2,59 @@
 #include <optional>
 #include <iostream>
 
+
+class Object : public sf::RectangleShape 
+{
+    private:
+        int HP;
+        bool destroyed;
+        float speed;
+        float fire_rate;
+        float points;
+    public:
+        Object(sf::Vector2f startPos, sf::Vector2f size, int L);
+
+        void Hit(){
+            if(destroyed){}
+            else{
+                HP = HP - 1;
+                if(HP < 0){
+                    destroyed = true;
+                }
+            }
+        }
+
+        void draw(sf::RenderTarget &target) const
+        { if(!destroyed){
+            target.draw(*this);
+        }}
+ 
+};
+
+Object::Object(sf::Vector2f in_startPos, sf::Vector2f in_size, int in_L){
+    HP = in_L;
+    speed = in_L;
+    fire_rate = in_L/10;
+    points = 10*in_L;
+    destroyed = false;
+    this->setSize(in_size);
+    this->setPosition(in_startPos);
+    this->setOutlineThickness(2.f);
+};
+
+
+
+
+
+
+
+
 int main() {
-    sf::RenderWindow window(sf::VideoMode({800, 600}), "SFML 3 - Trzy figury");
+    sf::RenderWindow window(sf::VideoMode({800, 600}), "Space Invader - Krystian Dabinski - s208885");
     window.setFramerateLimit(60);
 
-    // 1. Koło
-    sf::CircleShape circle(60.f); // promień 60 px
-    circle.setFillColor(sf::Color::Cyan);
-    circle.setPosition({120.f, 150.f});
-    circle.setOutlineThickness(4.f);
-    circle.setOutlineColor(sf::Color::White);
 
-    // 2. Prostokąt
-    sf::RectangleShape rectangle({180.f, 100.f}); // szerokość, wysokość
-    rectangle.setFillColor(sf::Color::Green);
-    rectangle.setPosition({320.f, 160.f});
-
-    // 3. Trójkąt (wielokąt wypukły)
-    sf::ConvexShape triangle;
-    triangle.setPointCount(3);
-    triangle.setPoint(0, {620.f, 120.f}); // wierzchołek górny
-    triangle.setPoint(1, {540.f, 260.f}); // wierzchołek lewy dolny
-    triangle.setPoint(2, {700.f, 260.f}); // wierzchołek prawy dolny
-    triangle.setFillColor(sf::Color::Yellow);
+    Object test(sf::Vector2f(100,100), sf::Vector2f(50, 50), 1);
 
     while (window.isOpen()) {
         while (const std::optional event = window.pollEvent()) {
@@ -33,10 +63,8 @@ int main() {
             }
         }
 
-        window.clear(sf::Color(30, 30, 40)); // ciemne tło
-        window.draw(circle);
-        window.draw(rectangle);
-        window.draw(triangle);
+        window.clear(sf::Color(30, 30, 40));
+        window.draw(test);
         window.display();
     }
 
