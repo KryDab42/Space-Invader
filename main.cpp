@@ -23,7 +23,7 @@ class Object : public sf::RectangleShape
             if(destroyed){}
             else{
                 HP = HP - 1;
-                if(HP < 0){
+                if(HP <= 0){
                     destroyed = true;
                 }
             }
@@ -32,7 +32,26 @@ class Object : public sf::RectangleShape
         { if(!destroyed){
             target.draw(*this);
         }}
- 
+         void MoveLeft(){
+            if(x > 0){
+            x = x - speed;
+            setPosition({x, y});}else{x = 0;};
+        };
+        void MoveRight(float w){
+            if(x < w){
+            x = x + speed;
+            setPosition({x, y});}else{x = w;}
+        };
+        void clampToBounds(float screen_width){
+            if (x - width/2 <= 0){
+                x = width/2;
+                setPosition({x, y});
+            };
+             if (x + width/2 >= screen_width){
+                x = screen_width-width/2;
+                setPosition({x, y});
+            };
+        }
 };
 
 Object::Object(float in_x, float in_y, float in_width, float in_height, int in_L){
@@ -55,13 +74,17 @@ Object::Object(float in_x, float in_y, float in_width, float in_height, int in_L
     this->setOrigin({in_width/2, in_height/2});
 };
 
-class Missle : public Object{
+class Missile : public Object{
     public:
-    Missle(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){};
+    Missile(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){};
 
-    void move(){
+    void moveY(bool a){
+        if(a){
         y = y - speed;
         setPosition({x, y});
+        }else{
+        y = y + speed;
+        setPosition({x,y});}
     }
 };
 
@@ -71,68 +94,85 @@ class Player : public Object
     public:
         Player(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){};
         
-        std::vector<Missle> good_missle;
 
-        void MoveLeft(){
-            if(x > 0){
-            x = x - speed;
-            setPosition({x, y});}else{x = 0;};
-        };
-        void MoveRight(float w){
-            if(x < w){
-            x = x + speed;
-            setPosition({x, y});}else{x = w;}
-        };
+        std::vector<Missile> good_missile;
 
-        void clampToBounds(float screen_width){
-            if (x - width/2 <= 0){
-                setPosition({0 + width/2, y});
-            };
-             if (x + width/2 >= screen_width){
-                setPosition({screen_width - width/2, y});
-            };
-        }
         void timer(float T){
             shot_time += T;
         }
         void shoot(){
             if(fire_rate < shot_time){
-                good_missle.emplace_back(x,y,20.f,50.f,1);
+                good_missile.emplace_back(x,y,10.f,25.f,1);
                 shot_time = 0.f;}
         }
         void draw_with_missles(sf::RenderTarget &target) const{
             Object::draw(target);
-            for (const auto& missle : good_missle){
-                missle.draw(target);
+            for (const auto& missile : good_missile){
+                missile.draw(target);
             }
         }
         void update_missles() {
-        for (auto& missle : good_missle) {
-            missle.move();
+            for (auto& missile : good_missile) {
+                missile.moveY(true);
+        }}
+};
+
+class Enemy : public Object {
+private:
+    int dir = 1;
+
+public:
+    Enemy(float in_x, float in_y, float in_width, float in_height, int L)
+        : Object(in_x, in_y, in_width, in_height, L) {}
+
+    std::vector<Missile> bad_missiles;
+
+    void pattern(float screen_width){
+        if (destroyed) {return;}
+
+        float half_w = width / 2.f;
+        x += dir * speed;
+
+        if (x + half_w >= screen_width) {
+            x = screen_width - half_w;
+            dir = -1;
+            y += 25.f;
+        } else if (x - half_w <= 0.f) {
+            x = half_w;
+            dir = 1;
+            y += 25.f;
         }
-    }
+
+        setPosition({x, y});
+    };
+
+
+
+
+
+
 };
 
 
 
-
-
-
-int main() {
-    const float WIDTH = 1000.f;
+int main(){
+    const float WIDTH = 1200.f;
     const float HEIGHT = 800.f; 
     
     sf::Clock clock;
+    int point = 0;
+    //Wprowadz max score
 
     sf::RenderWindow window(sf::VideoMode({(unsigned)WIDTH, (unsigned)HEIGHT}), "Space Invader - Krystian Dabinski - s208885");
     window.setFramerateLimit(60);
 
-    Player gracz(100, 700, 100, 100, 1);
+    Player gracz(100, 700, 50, 50, 1);
+
+    Enemy enemy(100, 100, 50, 50, 1);
 
     while (window.isOpen()) {
 
-        int point = 0;
-        //Wprowadz max score
+        
         float deltaTime = clock.restart().asSeconds();
 
         while (const std::optional event = window.pollEvent()) {
@@ -147,13 +187,13 @@ int main() {
         gracz.clampToBounds(WIDTH);  
         gracz.update_missles();
         gracz.timer(deltaTime);
+        enemy.pattern(WIDTH);
 
 
         window.clear(sf::Color(30, 30, 40));
         gracz.draw_with_missles(window);
+        enemy.draw(window);
         window.display();
     }
-
-    return 0;
-}
-
+    return 0; 
+};
