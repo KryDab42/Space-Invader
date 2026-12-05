@@ -168,7 +168,22 @@ int main(){
 
     Player gracz(100, 700, 50, 50, 1);
 
-    Enemy enemy(100, 100, 50, 50, 1);
+
+    std::vector<Enemy> starter;
+    const int K = 5; // x
+    const int R = 3; // y
+    const float SizeY = 25.f;
+    const float SizeX = 25.f;
+    
+
+    for(int y = 0;  y < R; y++){
+        for(int x = 0;  x < K; x++){
+            float posX = x * 5 * SizeX + 100.f;
+            float posY = y * 5 * SizeY + 100.f;
+            starter.emplace_back(posX, posY, SizeX, SizeY, 1);
+        }
+    }
+
 
     while (window.isOpen()) {
 
@@ -187,12 +202,13 @@ int main(){
         gracz.clampToBounds(WIDTH);  
         gracz.update_missles();
         gracz.timer(deltaTime);
-        enemy.pattern(WIDTH);
+        
+        for(auto& enemy : starter){enemy.pattern(WIDTH);}
 
 
         window.clear(sf::Color(30, 30, 40));
         gracz.draw_with_missles(window);
-        enemy.draw(window);
+        for(auto& enemy : starter){enemy.draw(window);}
         window.display();
     }
     return 0; 
