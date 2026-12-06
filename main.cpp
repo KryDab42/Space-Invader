@@ -86,6 +86,8 @@ class Missile : public Object{
         y = y + speed;
         setPosition({x,y});}
     }
+    float getY(){return y;};
+    float getX(){return x;};
 };
 
 
@@ -93,7 +95,6 @@ class Player : public Object
 {
     public:
         Player(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){};
-        
 
         std::vector<Missile> good_missile;
 
@@ -142,11 +143,19 @@ public:
             dir = 1;
             y += 25.f;
         }
-
         setPosition({x, y});
     };
 
-
+    void check(std::vector<Missile> &m){
+        if(destroyed){return;};
+        for(Missile& Missile : m){ 
+            if(x + width/2 > Missile.getX()  && x - width/2 < Missile.getX() && Missile.getY() > y - height/2 && Missile.getY() < y + height/2){
+                Missile.hit();
+                this->hit();
+                break;
+            }
+        }
+    }
 
 
 
@@ -203,7 +212,7 @@ int main(){
         gracz.update_missles();
         gracz.timer(deltaTime);
         
-        for(auto& enemy : starter){enemy.pattern(WIDTH);}
+        for(auto& enemy : starter){enemy.pattern(WIDTH); enemy.check(gracz.good_missile);}
 
 
         window.clear(sf::Color(30, 30, 40));
