@@ -2,7 +2,7 @@
 #include <optional>
 #include <iostream>
 #include <vector>
-
+#include <algorithm>
 
 class Object : public sf::RectangleShape 
 {
@@ -52,6 +52,10 @@ class Object : public sf::RectangleShape
                 setPosition({x, y});
             };
         }
+        bool isDestroyed() const {return destroyed;};
+        float getPoints(){return points;};
+        float getY(){return y;};
+        float getX(){return x;};
 };
 
 Object::Object(float in_x, float in_y, float in_width, float in_height, int in_L){
@@ -86,8 +90,6 @@ class Missile : public Object{
         y = y + speed;
         setPosition({x,y});}
     }
-    float getY(){return y;};
-    float getX(){return x;};
 };
 
 
@@ -169,8 +171,17 @@ int main(){
     const float HEIGHT = 800.f; 
     
     sf::Clock clock;
+
     int point = 0;
-    //Wprowadz max score
+    sf::Font font("arial.ttf");
+    sf::Text text(font);
+    std::string t1 = "SCORE: ";
+    t1 += std::to_string(point);
+    text.setString(t1);
+    text.setCharacterSize(40);
+    text.setPosition({50,10});
+
+    
 
     sf::RenderWindow window(sf::VideoMode({(unsigned)WIDTH, (unsigned)HEIGHT}), "Space Invader - Krystian Dabinski - s208885");
     window.setFramerateLimit(60);
@@ -212,12 +223,24 @@ int main(){
         gracz.update_missles();
         gracz.timer(deltaTime);
         
-        for(auto& enemy : starter){enemy.pattern(WIDTH); enemy.check(gracz.good_missile);}
+        for(auto& enemy : starter){
+            enemy.pattern(WIDTH); 
+            enemy.check(gracz.good_missile);
+            if(enemy.isDestroyed() == true){
+                point += enemy.getPoints();
+                std::string t1 = "SCORE: ";
+                t1 += std::to_string(point);
+                text.setString(t1);
+            }}
 
+
+        std::erase_if(starter, [](const Enemy& enemy){ return enemy.isDestroyed(); });
+        std::erase_if(gracz.good_missile, [](const Missile& b){ return b.isDestroyed(); });     
 
         window.clear(sf::Color(30, 30, 40));
         gracz.draw_with_missles(window);
         for(auto& enemy : starter){enemy.draw(window);}
+        window.draw(text);
         window.display();
     }
     return 0; 
