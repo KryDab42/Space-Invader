@@ -2,6 +2,10 @@
 #include "Object.h"
 #include "Missiles.h"
 
+
+// Enemy is singular entity, marching down to end your game.
+// Pattern is method regulating movement of enemy in game, bad shot creates pattern of shooting towards player
+// Updates like in Player are for mengaing SFML window
 class Enemy : public Object {
 private:
     int dir = 1;

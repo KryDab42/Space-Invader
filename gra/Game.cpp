@@ -14,11 +14,13 @@ Game::Game()
       hpText(font),
       window(sf::VideoMode({static_cast<unsigned>(WIDTH), static_cast<unsigned>(HEIGHT)}),
              "Space Invader - Krystian Dabinski - s208885"),
-      player(100.f, 700.f, 50.f, 50.f, 3) {
+      player(100.f, 700.f, 50.f, 50.f, 3) 
+      
+    {
     window.setFramerateLimit(60);
     initTexts();
     spawnEnemies();
-}
+    }
 
 void Game::run() {
     while (window.isOpen()) {
