@@ -12,15 +12,36 @@ Game::Game()
       winText(font),
       loseText(font),
       hpText(font),
+      nextText(font),
       window(sf::VideoMode({static_cast<unsigned>(WIDTH), static_cast<unsigned>(HEIGHT)}),
              "Space Invader - Krystian Dabinski - s208885"),
-      player(100.f, 700.f, 50.f, 50.f, 3) 
+      player(100.f, 700.f, 50.f, 50.f, 3),
+      bgSprite(bgTexture) 
       
     {
     window.setFramerateLimit(60);
-    initTexts();
-    spawnEnemies();
+    if (bgTexture.loadFromFile("assets/sky.jpg")) {
+        bgTexture.setSmooth(true);
+        bgSprite.setTexture(bgTexture, true);
+        auto texSize = bgTexture.getSize();
+        if (texSize.x > 0 && texSize.y > 0) {
+            bgSprite.setScale({
+                WIDTH / static_cast<float>(texSize.x),
+                HEIGHT / static_cast<float>(texSize.y)
+            });
+        }
     }
+    initTexts();
+    spawnEnemies(6, 4);
+    }
+
+
+void Game::nextLVL(){
+    win = false;
+    lose = false;
+    spawnEnemies(7,5);
+    run();
+}
 
 void Game::run() {
     while (window.isOpen()) {
@@ -41,22 +62,21 @@ void Game::initTexts() {
     winText.setString("You have slain your enemies! Your score: ");
 
     loseText.setCharacterSize(50);
-    loseText.setPosition({100.f, HEIGHT / 2.f});
+    loseText.setPosition({100.f, HEIGHT / 2.f-100.f});
     loseText.setString("Enemies have overrun you! \nTry once more. \nYour score: ");
+
+    nextText.setCharacterSize(30);
+    nextText.setPosition({400.f, HEIGHT / 2.f });
+    nextText.setString("Do you want to continue?\nPress ENTER to start next level!");
 
     hpText.setCharacterSize(40);
     hpText.setPosition({1000.f, 10.f});
     updateHpText();
 }
 
-void Game::spawnEnemies() {
-    const int cols = 5; // x
-    const int rows = 4; // y
+void Game::spawnEnemies(int cols, int rows) {
     const float sizeX = 25.f;
     const float sizeY = 25.f;
-
-    enemies.clear();
-    enemies.reserve(static_cast<size_t>(cols * rows));
 
     for (int y = 0; y < rows; ++y) {
         for (int x = 0; x < cols; ++x) {
@@ -138,6 +158,7 @@ void Game::update(float deltaTime) {
 
 void Game::render() {
     window.clear(sf::Color(30, 30, 40));
+    window.draw(bgSprite);
 
     player.draw_with_missles(window);
     for (auto& enemy : enemies) {
@@ -149,6 +170,10 @@ void Game::render() {
 
     if (win) {
         window.draw(winText);
+        window.draw(nextText);
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter)){
+            nextLVL();
+        }
     } else if (lose) {
         window.draw(loseText);
     }

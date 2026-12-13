@@ -18,10 +18,11 @@ class Game {
 
     private:
         void initTexts();
-        void spawnEnemies();
+        void spawnEnemies(int cols, int rows);
         void processEvents();
         void update(float deltaTime);
         void render();
+        void nextLVL();
 
         void updateScoreText();
         void updateHpText();
@@ -42,7 +43,10 @@ class Game {
         sf::Text winText;
         sf::Text loseText;
         sf::Text hpText;
+        sf::Text nextText;
         sf::RenderWindow window;
+        sf::Texture bgTexture;
+        sf::Sprite bgSprite;
 
         Player player;
         std::vector<Enemy> enemies;

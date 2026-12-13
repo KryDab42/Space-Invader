@@ -2,7 +2,9 @@
 
 
 Enemy::Enemy(float in_x, float in_y, float in_width, float in_height, int L)
-        : Object(in_x, in_y, in_width, in_height, L) {speed = 3.0f;}
+        : Object(in_x, in_y, in_width, in_height, L) 
+        {speed = 3.0f; 
+        setFillColor(sf::Color(250, 40, 49));}
 
 void Enemy::pattern(float screen_width){
         if (destroyed) {return;}

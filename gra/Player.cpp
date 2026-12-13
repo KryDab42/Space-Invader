@@ -1,6 +1,7 @@
 #include "Player.h"
 
-Player::Player(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){speed = 10.0f;};
+Player::Player(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L)
+{speed = 10.0f; setFillColor(sf::Color(144, 238, 144));};
 
 void Player::timer(float T){
             shot_time += T;

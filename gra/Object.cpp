@@ -16,7 +16,6 @@ Object::Object(float in_x, float in_y, float in_width, float in_height, int in_L
 
     this->setSize({in_width, in_height});
     this->setPosition({in_x, in_y});
-    this->setOutlineThickness(2.f);
     this->setOrigin({in_width/2, in_height/2});
 };
 
