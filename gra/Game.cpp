@@ -58,7 +58,7 @@ void Game::initTexts() {
     updateScoreText();
 
     winText.setCharacterSize(50);
-    winText.setPosition({100.f, HEIGHT / 2.f});
+    winText.setPosition({100.f, HEIGHT / 2.f-100.f});
     winText.setString("You have slain your enemies! Your score: ");
 
     loseText.setCharacterSize(50);
