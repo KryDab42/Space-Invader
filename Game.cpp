@@ -1,0 +1,170 @@
+#include "Game.h"
+
+Game::Game()
+    : WIDTH(1200.f),
+      HEIGHT(800.f),
+      win(false),
+      lose(false),
+      endTextUpdated(false),
+      score(0),
+      font("arial.ttf"),
+      scoreText(font),
+      winText(font),
+      loseText(font),
+      hpText(font),
+      window(sf::VideoMode({static_cast<unsigned>(WIDTH), static_cast<unsigned>(HEIGHT)}),
+             "Space Invader - Krystian Dabinski - s208885"),
+      player(100.f, 700.f, 50.f, 50.f, 3) {
+    window.setFramerateLimit(60);
+    initTexts();
+    spawnEnemies();
+}
+
+void Game::run() {
+    while (window.isOpen()) {
+        float deltaTime = clock.restart().asSeconds();
+        processEvents();
+        update(deltaTime);
+        render();
+    }
+}
+
+void Game::initTexts() {
+    scoreText.setCharacterSize(40);
+    scoreText.setPosition({50.f, 10.f});
+    updateScoreText();
+
+    winText.setCharacterSize(50);
+    winText.setPosition({100.f, HEIGHT / 2.f});
+    winText.setString("You have slain your enemies! Your score: ");
+
+    loseText.setCharacterSize(50);
+    loseText.setPosition({100.f, HEIGHT / 2.f});
+    loseText.setString("Enemies have overrun you! \nTry once more. \nYour score: ");
+
+    hpText.setCharacterSize(40);
+    hpText.setPosition({1000.f, 10.f});
+    updateHpText();
+}
+
+void Game::spawnEnemies() {
+    const int cols = 5; // x
+    const int rows = 4; // y
+    const float sizeX = 25.f;
+    const float sizeY = 25.f;
+
+    enemies.clear();
+    enemies.reserve(static_cast<size_t>(cols * rows));
+
+    for (int y = 0; y < rows; ++y) {
+        for (int x = 0; x < cols; ++x) {
+            float posX = x * 5.f * sizeX + 100.f;
+            float posY = y * 3.f * sizeY + 50.f;
+            enemies.emplace_back(posX, posY, sizeX, sizeY, 1);
+        }
+    }
+}
+
+void Game::processEvents() {
+    while (const std::optional event = window.pollEvent()) {
+        if (event->is<sf::Event::Closed>()) {
+            window.close();
+        }
+    }
+
+    if (!win && !lose) {
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) ||
+            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) {
+            player.MoveLeft();
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D) ||
+            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) {
+            player.MoveRight(WIDTH);
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)) {
+            player.shoot();
+        }
+    }
+}
+
+void Game::update(float deltaTime) {
+    player.clampToBounds(WIDTH);
+    player.update_missles();
+    player.timer(deltaTime);
+
+    if (!win && !lose) {
+        for (auto& enemy : enemies) {
+            enemy.pattern(WIDTH);
+            enemy.bad_shoot(deltaTime);
+            enemy.update_missles(HEIGHT);
+
+            if (enemy.getY() > player.getY()) {
+                lose = true;
+            }
+
+            enemy.check(player.good_missile);
+            if (enemy.isDestroyed()) {
+                score += enemy.getPoints();
+                updateScoreText();
+            }
+        }
+    }
+
+    int prevHP = player.getHP();
+    player.check(enemies);
+    if (player.getHP() != prevHP) {
+        updateHpText();
+    }
+
+    if (player.isDestroyed()) {
+        lose = true;
+    }
+
+    std::erase_if(enemies, [](const Enemy& enemy) { return enemy.isDestroyed(); });
+    std::erase_if(player.good_missile, [](const Missile& b) {
+        return b.isDestroyed() || b.getY() < -50.f;
+    });
+
+    if ((!lose && enemies.empty()) || win) {
+        win = true;
+        finalizeEndScreenText(winText, "You has slain your enemies! Your score: ");
+    } else if (lose || player.isDestroyed()) {
+        lose = true;
+        finalizeEndScreenText(loseText, "Enemies has overrun you! \nTry once more. \nYour score: ");
+    }
+}
+
+void Game::render() {
+    window.clear(sf::Color(30, 30, 40));
+
+    player.draw_with_missles(window);
+    for (auto& enemy : enemies) {
+        enemy.draw_with_missles(window);
+    }
+
+    window.draw(hpText);
+    window.draw(scoreText);
+
+    if (win) {
+        window.draw(winText);
+    } else if (lose) {
+        window.draw(loseText);
+    }
+
+    window.display();
+}
+
+void Game::updateScoreText() {
+    scoreText.setString("SCORE: " + std::to_string(score));
+}
+
+void Game::updateHpText() {
+    hpText.setString("HP: " + std::to_string(player.getHP()));
+}
+
+void Game::finalizeEndScreenText(sf::Text& targetText, const std::string& baseMessage) {
+    if (!endTextUpdated) {
+        targetText.setString(baseMessage + std::to_string(score));
+        endTextUpdated = true;
+    }
+}

@@ -1,0 +1,49 @@
+#pragma once
+#include "Object.h"
+#include "Missiles.h"
+#include "Enemy.h"
+#include "Player.h"
+
+
+
+
+
+class Player;
+class Enemy;
+
+class Game {
+public:
+    Game();
+    void run();
+
+private:
+    void initTexts();
+    void spawnEnemies();
+    void processEvents();
+    void update(float deltaTime);
+    void render();
+
+    void updateScoreText();
+    void updateHpText();
+    void finalizeEndScreenText(sf::Text& targetText, const std::string& baseMessage);
+
+private:
+    const float WIDTH;
+    const float HEIGHT;
+
+    bool win;
+    bool lose;
+    bool endTextUpdated;
+    int score;
+
+    sf::Clock clock;
+    sf::Font font;
+    sf::Text scoreText;
+    sf::Text winText;
+    sf::Text loseText;
+    sf::Text hpText;
+    sf::RenderWindow window;
+
+    Player player;
+    std::vector<Enemy> enemies;
+};
