@@ -3,6 +3,7 @@
 #include <iostream>
 #include <vector>
 #include <algorithm>
+#include <random>
 
 class Object : public sf::RectangleShape 
 {
@@ -54,7 +55,7 @@ class Object : public sf::RectangleShape
         }
         bool isDestroyed() const {return destroyed;};
         float getPoints(){return points;};
-        float getY(){return y;};
+        float getY() const {return y;};
         float getX(){return x;};
 };
 
@@ -66,10 +67,10 @@ Object::Object(float in_x, float in_y, float in_width, float in_height, int in_L
     height = in_height;
 
     HP = in_L;
-    speed = 5.0f*in_L;
-    fire_rate = in_L/2.0f;
+    speed = 5.0f;
+    fire_rate = 0.5f;
     shot_time = 0.f;
-    points = 10.0f*in_L;
+    points = 10.0f;
 
 
     this->setSize({in_width, in_height});
@@ -80,7 +81,7 @@ Object::Object(float in_x, float in_y, float in_width, float in_height, int in_L
 
 class Missile : public Object{
     public:
-    Missile(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){};
+    Missile(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){speed = 10.f;};
 
     void moveY(bool a){
         if(a){
@@ -96,10 +97,10 @@ class Missile : public Object{
 class Player : public Object
 {
     public:
-        Player(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){};
-
+        Player(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){speed = 10.0f;};
+        
         std::vector<Missile> good_missile;
-
+    
         void timer(float T){
             shot_time += T;
         }
@@ -126,9 +127,12 @@ private:
 
 public:
     Enemy(float in_x, float in_y, float in_width, float in_height, int L)
-        : Object(in_x, in_y, in_width, in_height, L) {}
+        : Object(in_x, in_y, in_width, in_height, L) {speed = 3.0f;}
 
     std::vector<Missile> bad_missiles;
+    // Source - https://stackoverflow.com/a/686373
+    float r = 6.0 + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(10.5-1.0)));
+
 
     void pattern(float screen_width){
         if (destroyed) {return;}
@@ -139,11 +143,11 @@ public:
         if (x + half_w >= screen_width) {
             x = screen_width - half_w;
             dir = -1;
-            y += 25.f;
+            y += 50.f;
         } else if (x - half_w <= 0.f) {
             x = half_w;
             dir = 1;
-            y += 25.f;
+            y += 50.f;
         }
         setPosition({x, y});
     };
@@ -158,10 +162,28 @@ public:
             }
         }
     }
-
-
-
-
+    
+    bool bad_shoot( float t){
+        if(destroyed){return false;}
+        shot_time += t;
+        if(shot_time >= r){
+            shot_time = 0.0;
+            bad_missiles.emplace_back(x, y + height / 2.f, 8.f, 20.f, 1);
+            return true;
+        }
+        return false;
+    }
+    void update_missles() {
+            for (auto& missile : bad_missiles) {
+                missile.moveY(false);
+        }}
+    void draw_with_missles(sf::RenderTarget &target) const{
+        Object::draw(target);
+        for (const auto& missile : bad_missiles){
+            missile.draw(target);
+        }
+    }
+    
 };
 
 
@@ -169,19 +191,36 @@ public:
 int main(){
     const float WIDTH = 1200.f;
     const float HEIGHT = 800.f; 
-    
+    bool WIN = false;
+    bool LOSE = false;
+
     sf::Clock clock;
 
     int point = 0;
     sf::Font font("arial.ttf");
-    sf::Text text(font);
+    sf::Text text1(font);
     std::string t1 = "SCORE: ";
     t1 += std::to_string(point);
-    text.setString(t1);
-    text.setCharacterSize(40);
-    text.setPosition({50,10});
+    text1.setString(t1);
+    text1.setCharacterSize(40);
+    text1.setPosition({50,10});
 
-    
+    sf::Text textWIN(font);
+    std::string t2 = "You has slain your enemies! Your score: ";
+    t2 += std::to_string(point);
+    textWIN.setString(t2);
+    textWIN.setCharacterSize(50);
+    textWIN.setPosition({100,HEIGHT/2});
+
+    sf::Text textLOSE(font);
+    std::string t3 = "Enemies has overrun you! \nTry once more. \nYour score:";
+    t3 += std::to_string(point);
+    textLOSE.setString(t3);
+    textLOSE.setCharacterSize(50);
+    textLOSE.setPosition({100,HEIGHT/2});
+
+
+
 
     sf::RenderWindow window(sf::VideoMode({(unsigned)WIDTH, (unsigned)HEIGHT}), "Space Invader - Krystian Dabinski - s208885");
     window.setFramerateLimit(60);
@@ -191,7 +230,7 @@ int main(){
 
     std::vector<Enemy> starter;
     const int K = 5; // x
-    const int R = 3; // y
+    const int R = 4; // y
     const float SizeY = 25.f;
     const float SizeX = 25.f;
     
@@ -199,7 +238,7 @@ int main(){
     for(int y = 0;  y < R; y++){
         for(int x = 0;  x < K; x++){
             float posX = x * 5 * SizeX + 100.f;
-            float posY = y * 5 * SizeY + 100.f;
+            float posY = y * 3 * SizeY + 50.f;
             starter.emplace_back(posX, posY, SizeX, SizeY, 1);
         }
     }
@@ -207,41 +246,56 @@ int main(){
 
     while (window.isOpen()) {
 
-        
         float deltaTime = clock.restart().asSeconds();
 
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>()) { window.close(); } }
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left))
-            { gracz.MoveLeft(); } 
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D) || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) 
-            { gracz.MoveRight(WIDTH); } 
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
-            { gracz.shoot();  } 
+        if(!WIN && !LOSE){
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left))
+                { gracz.MoveLeft(); } 
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D) || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) 
+                { gracz.MoveRight(WIDTH); } 
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
+                { gracz.shoot();  }} 
 
         gracz.clampToBounds(WIDTH);  
         gracz.update_missles();
         gracz.timer(deltaTime);
         
         for(auto& enemy : starter){
-            enemy.pattern(WIDTH); 
+            enemy.pattern(WIDTH);
+            enemy.bad_shoot(deltaTime);
+            enemy.update_missles();
+            if(enemy.getY() > gracz.getY()){
+                LOSE = true;
+            }
             enemy.check(gracz.good_missile);
             if(enemy.isDestroyed() == true){
                 point += enemy.getPoints();
                 std::string t1 = "SCORE: ";
                 t1 += std::to_string(point);
-                text.setString(t1);
+                text1.setString(t1);
             }}
 
 
         std::erase_if(starter, [](const Enemy& enemy){ return enemy.isDestroyed(); });
-        std::erase_if(gracz.good_missile, [](const Missile& b){ return b.isDestroyed(); });     
+        std::erase_if(gracz.good_missile, [](const Missile& b){ return b.isDestroyed(); }); 
+        std::erase_if(gracz.good_missile, [](const Missile& b) { return b.getY() < -50.f; });    
 
         window.clear(sf::Color(30, 30, 40));
         gracz.draw_with_missles(window);
-        for(auto& enemy : starter){enemy.draw(window);}
-        window.draw(text);
-        window.display();
+        for(auto& enemy : starter){enemy.draw_with_missles(window);}
+        window.draw(text1);
+        
+        if ((!LOSE && starter.empty()) || WIN) {
+                WIN = true;
+                window.draw(textWIN);
+            } else if (LOSE) {
+                LOSE = true;
+                window.draw(textLOSE);
+            }
+
+            window.display();
     }
     return 0; 
 };
