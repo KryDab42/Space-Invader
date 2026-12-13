@@ -57,6 +57,7 @@ class Object : public sf::RectangleShape
         float getPoints(){return points;};
         float getY() const {return y;};
         float getX(){return x;};
+        int getHP(){return HP;};
 };
 
 Object::Object(float in_x, float in_y, float in_width, float in_height, int in_L){
@@ -93,37 +94,10 @@ class Missile : public Object{
     }
 };
 
-
-class Player : public Object
-{
-    public:
-        Player(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){speed = 10.0f;};
-        
-        std::vector<Missile> good_missile;
-    
-        void timer(float T){
-            shot_time += T;
-        }
-        void shoot(){
-            if(fire_rate < shot_time){
-                good_missile.emplace_back(x,y,10.f,25.f,1);
-                shot_time = 0.f;}
-        }
-        void draw_with_missles(sf::RenderTarget &target) const{
-            Object::draw(target);
-            for (const auto& missile : good_missile){
-                missile.draw(target);
-            }
-        }
-        void update_missles() {
-            for (auto& missile : good_missile) {
-                missile.moveY(true);
-        }}
-};
-
 class Enemy : public Object {
 private:
     int dir = 1;
+    
 
 public:
     Enemy(float in_x, float in_y, float in_width, float in_height, int L)
@@ -131,8 +105,7 @@ public:
 
     std::vector<Missile> bad_missiles;
     // Source - https://stackoverflow.com/a/686373
-    float r = 6.0 + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(10.5-1.0)));
-
+    float r = 4.0 + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(9.5-1.0)));
 
     void pattern(float screen_width){
         if (destroyed) {return;}
@@ -173,10 +146,13 @@ public:
         }
         return false;
     }
-    void update_missles() {
+    void update_missles(float h) {
             for (auto& missile : bad_missiles) {
                 missile.moveY(false);
-        }}
+            std::erase_if(bad_missiles, [h](const Missile& m) {
+                return m.isDestroyed() || m.getY() > h + 50.f;});   
+        }
+    }
     void draw_with_missles(sf::RenderTarget &target) const{
         Object::draw(target);
         for (const auto& missile : bad_missiles){
@@ -185,6 +161,60 @@ public:
     }
     
 };
+
+
+
+class Player : public Object
+{
+    public:
+        Player(float in_x, float in_y, float in_width, float in_height, int L) : Object(in_x, in_y, in_width, in_height, L){speed = 10.0f;};
+        
+        std::vector<Missile> good_missile;
+    
+        void timer(float T){
+            shot_time += T;
+        }
+        void shoot(){
+            if(fire_rate < shot_time){
+                good_missile.emplace_back(x,y,10.f,25.f,1);
+                shot_time = 0.f;}
+        }
+        void draw_with_missles(sf::RenderTarget &target) const{
+            Object::draw(target);
+            for (const auto& missile : good_missile){
+                missile.draw(target);
+            }
+        }
+        void update_missles() {
+            for (auto& missile : good_missile) {
+                missile.moveY(true);
+        }}
+
+        void check(std::vector<Enemy>& enemies){
+            if(destroyed) { return; }
+
+            for (Enemy& enemy : enemies) {
+                for (Missile& missile : enemy.bad_missiles) {
+                    if (missile.isDestroyed()) { continue; }
+
+                    if (x + width / 2.f > missile.getX() && x - width / 2.f < missile.getX() &&
+                        missile.getY() > y - height / 2.f && missile.getY() < y + height / 2.f)
+                    {
+                        missile.hit();
+                        this->hit();
+                        if(destroyed) {return;}
+                    }
+                }
+            }
+        }
+};
+
+
+
+
+
+
+
 
 
 
@@ -199,6 +229,7 @@ int main(){
     int point = 0;
     sf::Font font("arial.ttf");
     sf::Text text1(font);
+
     std::string t1 = "SCORE: ";
     t1 += std::to_string(point);
     text1.setString(t1);
@@ -207,25 +238,27 @@ int main(){
 
     sf::Text textWIN(font);
     std::string t2 = "You has slain your enemies! Your score: ";
-    t2 += std::to_string(point);
     textWIN.setString(t2);
     textWIN.setCharacterSize(50);
     textWIN.setPosition({100,HEIGHT/2});
 
     sf::Text textLOSE(font);
     std::string t3 = "Enemies has overrun you! \nTry once more. \nYour score:";
-    t3 += std::to_string(point);
     textLOSE.setString(t3);
     textLOSE.setCharacterSize(50);
     textLOSE.setPosition({100,HEIGHT/2});
 
-
+    sf::Text textHP(font);
+    std::string t4 = "HP: ";
+    textHP.setString(t4);
+    textHP.setCharacterSize(50);
+    textHP.setPosition({1000,10});
 
 
     sf::RenderWindow window(sf::VideoMode({(unsigned)WIDTH, (unsigned)HEIGHT}), "Space Invader - Krystian Dabinski - s208885");
     window.setFramerateLimit(60);
 
-    Player gracz(100, 700, 50, 50, 1);
+    Player gracz(100, 700, 50, 50, 3);
 
 
     std::vector<Enemy> starter;
@@ -258,14 +291,14 @@ int main(){
             if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
                 { gracz.shoot();  }} 
 
-        gracz.clampToBounds(WIDTH);  
+        gracz.clampToBounds(WIDTH);
         gracz.update_missles();
         gracz.timer(deltaTime);
         
         for(auto& enemy : starter){
             enemy.pattern(WIDTH);
             enemy.bad_shoot(deltaTime);
-            enemy.update_missles();
+            enemy.update_missles(HEIGHT);
             if(enemy.getY() > gracz.getY()){
                 LOSE = true;
             }
@@ -275,27 +308,52 @@ int main(){
                 std::string t1 = "SCORE: ";
                 t1 += std::to_string(point);
                 text1.setString(t1);
-            }}
+        }}
 
+
+        int prevHP = gracz.getHP();
+        gracz.check(starter); 
+        if(gracz.getHP() != prevHP){
+            std::string t4 = "HP: ";
+            t4 += std::to_string(gracz.getHP());
+            textHP.setString(t4);
+        }
+        if (gracz.isDestroyed()) { LOSE = true; } 
 
         std::erase_if(starter, [](const Enemy& enemy){ return enemy.isDestroyed(); });
         std::erase_if(gracz.good_missile, [](const Missile& b){ return b.isDestroyed(); }); 
-        std::erase_if(gracz.good_missile, [](const Missile& b) { return b.getY() < -50.f; });    
+        std::erase_if(gracz.good_missile, [](const Missile& b) { return b.getY() < -50.f; });
+           
 
         window.clear(sf::Color(30, 30, 40));
         gracz.draw_with_missles(window);
         for(auto& enemy : starter){enemy.draw_with_missles(window);}
+
+        window.draw(textHP);
         window.draw(text1);
         
+
+        bool flag = false;
         if ((!LOSE && starter.empty()) || WIN) {
                 WIN = true;
+                if(!flag){
+                    t2 += std::to_string(point);
+                    textWIN.setString(t2);
+                    flag = true;
+                }
                 window.draw(textWIN);
-            } else if (LOSE) {
+            } else if (LOSE || gracz.isDestroyed()) {
                 LOSE = true;
+                WIN = true;
+                if(!flag){
+                    t3 += std::to_string(point);
+                    textLOSE.setString(t3);
+                    flag = true;
+                }
                 window.draw(textLOSE);
             }
 
-            window.display();
+        window.display();
     }
     return 0; 
 };
