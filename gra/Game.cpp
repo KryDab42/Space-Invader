@@ -7,7 +7,7 @@ Game::Game()
       lose(false),
       endTextUpdated(false),
       score(0),
-      font("arial.ttf"),
+      font("assets/arial.ttf"),
       scoreText(font),
       winText(font),
       loseText(font),
@@ -127,10 +127,10 @@ void Game::update(float deltaTime) {
 
     if ((!lose && enemies.empty()) || win) {
         win = true;
-        finalizeEndScreenText(winText, "You has slain your enemies! Your score: ");
+        finalizeEndScreenText(winText, "You have slain your enemies! Your score: ");
     } else if (lose || player.isDestroyed()) {
         lose = true;
-        finalizeEndScreenText(loseText, "Enemies has overrun you! \nTry once more. \nYour score: ");
+        finalizeEndScreenText(loseText, "Enemies have overrun you! \nTry once more. \nYour score: ");
     }
 }
 
