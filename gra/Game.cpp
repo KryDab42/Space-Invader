@@ -5,6 +5,7 @@ Game::Game()
       HEIGHT(800.f),
       win(false),
       lose(false),
+      halt(false),
       endTextUpdated(false),
       score(0),
       font("assets/arial.ttf"),
@@ -13,6 +14,10 @@ Game::Game()
       loseText(font),
       hpText(font),
       nextText(font),
+      menuText(font),
+      newgameText(font),
+      exitText(font),
+      pauseText(font),
       window(sf::VideoMode({static_cast<unsigned>(WIDTH), static_cast<unsigned>(HEIGHT)}),
              "Space Invader - Krystian Dabinski - s208885"),
       player(100.f, 700.f, 50.f, 50.f, 3),
@@ -47,12 +52,60 @@ void Game::run() {
     while (window.isOpen()) {
         float deltaTime = clock.restart().asSeconds();
         processEvents();
-        update(deltaTime);
+        update(deltaTime, halt);
         render();
     }
 }
 
+void Game::menu(){
+    while (window.isOpen()) {
+        halt = true;
+        window.clear(sf::Color(30, 30, 40));
+        window.draw(bgSprite);
+        window.draw(menuText);
+        window.draw(newgameText);
+        window.draw(exitText);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter)) {
+            halt = false; run();}
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Escape)) {
+            window.close(); }
+        window.display();
+    };
+
+}
+
+void Game::pause(){
+    while (window.isOpen()) {
+        window.clear(sf::Color(30, 30, 40));
+        window.draw(bgSprite);
+        window.draw(pauseText);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter)) {
+            run();}
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Escape)) {
+            window.close(); }
+        window.display();
+    };
+
+}
+
 void Game::initTexts() {
+
+    menuText.setCharacterSize(100);
+    menuText.setPosition({200.f, HEIGHT / 2.f-200.f});
+    menuText.setString("SPACE INVADER");
+
+    newgameText.setCharacterSize(50);
+    newgameText.setPosition({400.f, HEIGHT / 2.f});
+    newgameText.setString("New Game - ENTER");
+
+    exitText.setCharacterSize(50);
+    exitText.setPosition({400.f, HEIGHT / 2.f + 100});
+    exitText.setString("Exit - ESCAPE");
+
+    pauseText.setCharacterSize(50);
+    pauseText.setPosition({400.f, HEIGHT / 2.f - 100});
+    pauseText.setString("            PAUSE\nPress Enter to continue\nPress Escape to exit");
+ 
     scoreText.setCharacterSize(40);
     scoreText.setPosition({50.f, 10.f});
     updateScoreText();
@@ -106,10 +159,17 @@ void Game::processEvents() {
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)) {
             player.shoot();
         }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Backspace)) {
+            pause(); }
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Escape)){
+            window.close();
+        }
     }
 }
 
-void Game::update(float deltaTime) {
+void Game::update(float deltaTime, bool pause) {
+    if(!pause){
+    
     player.clampToBounds(WIDTH);
     player.update_missles();
     player.timer(deltaTime);
@@ -154,6 +214,7 @@ void Game::update(float deltaTime) {
         lose = true;
         finalizeEndScreenText(loseText, "Enemies have overrun you! \nTry once more. \nYour score: ");
     }
+    }
 }
 
 void Game::render() {
@@ -174,8 +235,17 @@ void Game::render() {
         if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter)){
             nextLVL();
         }
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Escape)){
+            window.close();
+        }
     } else if (lose) {
         window.draw(loseText);
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter)){
+            menu();
+        }
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Escape)){
+            window.close();
+        }
     }
 
     window.display();

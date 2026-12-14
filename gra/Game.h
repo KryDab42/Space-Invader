@@ -15,12 +15,14 @@ class Game {
     public:
         Game();
         void run();
+        void menu();
+        void pause();
 
     private:
         void initTexts();
         void spawnEnemies(int cols, int rows);
         void processEvents();
-        void update(float deltaTime);
+        void update(float deltaTime, bool halt);
         void render();
         void nextLVL();
 
@@ -34,6 +36,7 @@ class Game {
 
         bool win;
         bool lose;
+        bool halt;
         bool endTextUpdated;
         int score;
 
@@ -44,6 +47,10 @@ class Game {
         sf::Text loseText;
         sf::Text hpText;
         sf::Text nextText;
+        sf::Text menuText;
+        sf::Text newgameText;
+        sf::Text exitText;
+        sf::Text pauseText;
         sf::RenderWindow window;
         sf::Texture bgTexture;
         sf::Sprite bgSprite;
